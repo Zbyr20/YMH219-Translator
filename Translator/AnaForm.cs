@@ -11,16 +11,31 @@ namespace Translator
     public partial class AnaForm : Form
     {
         private readonly ICeviriServisi _ceviriServisi;
+        private readonly GecmisServisi _gecmisServisi;
 
-        // Designer parametresiz kurucu ister; o da gerçek servisi kullanır.
-        public AnaForm() : this(new CeviriServisi()) { }
+        // Designer parametresiz kurucu ister; o da gerçek servisleri kullanır.
+        public AnaForm() : this(new CeviriServisi(), new GecmisServisi()) { }
 
-        // Servisi dışarıdan almak (dependency injection) test ederken sahte servis vermeyi mümkün kılar.
-        public AnaForm(ICeviriServisi ceviriServisi)
+        // Servisleri dışarıdan almak (dependency injection) test ederken sahte servis vermeyi mümkün kılar.
+        public AnaForm(ICeviriServisi ceviriServisi, GecmisServisi gecmisServisi)
         {
             InitializeComponent();
             _ceviriServisi = ceviriServisi;
+            _gecmisServisi = gecmisServisi;
             DilleriYukle();
+        }
+
+        private async void AnaForm_Load(object? sender, EventArgs e)
+        {
+            try
+            {
+                await _gecmisServisi.YukleAsync();
+                GecmisiGoster();
+            }
+            catch (Exception ex)
+            {
+                DurumYaz("Geçmiş yüklenemedi: " + ex.Message);
+            }
         }
 
         private void DilleriYukle()
@@ -70,6 +85,7 @@ namespace Translator
                 string ceviri = await _ceviriServisi.CevirAsync(metin, kaynak.Kod, hedef.Kod);
                 txtSonuc.Text = ceviri;
                 DurumYaz($"Çeviri tamamlandı ({kaynak.Ad} → {hedef.Ad}).");
+                await GecmiseEkleAsync(new CeviriKaydi(DateTime.Now, kaynak.Kod, hedef.Kod, metin, ceviri));
             }
             catch (CeviriHatasiException ex)
             {
@@ -163,6 +179,111 @@ namespace Translator
                 if (btnCevir.Enabled)
                     await CeviriYapAsync();
             }
+        }
+
+        // ---------------- Çeviri geçmişi ----------------
+
+        private async Task GecmiseEkleAsync(CeviriKaydi kayit)
+        {
+            try
+            {
+                await _gecmisServisi.EkleAsync(kayit);
+            }
+            catch (IOException ex)
+            {
+                // Kayıt dosyaya yazılamasa bile çeviri başarılı; sadece kullanıcıyı bilgilendiriyoruz.
+                DurumYaz("Çeviri yapıldı ama geçmiş kaydedilemedi: " + ex.Message);
+            }
+            GecmisiGoster();
+        }
+
+        private void GecmisiGoster()
+        {
+            // DataSource'u önce null yapıp tekrar vermek, ListBox'ın listeyi yeniden çizmesini sağlar.
+            lstGecmis.SelectedIndexChanged -= lstGecmis_SelectedIndexChanged;
+            lstGecmis.DataSource = null;
+            lstGecmis.DataSource = _gecmisServisi.Kayitlar.ToList();
+            lstGecmis.ClearSelected();
+            lstGecmis.SelectedIndexChanged += lstGecmis_SelectedIndexChanged;
+        }
+
+        private void lstGecmis_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            // Geçmişten bir kayda tıklanınca o çeviriyi tekrar ekrana getir.
+            if (lstGecmis.SelectedItem is not CeviriKaydi kayit)
+                return;
+
+            DiliSec(cmbKaynak, kayit.KaynakDil);
+            DiliSec(cmbHedef, kayit.HedefDil);
+            txtKaynak.Text = kayit.Metin;
+            txtSonuc.Text = kayit.Ceviri;
+            DurumYaz($"Geçmişten yüklendi ({kayit.Tarih:dd.MM.yyyy HH:mm}).");
+        }
+
+        private static void DiliSec(ComboBox kutu, string kod)
+        {
+            for (int i = 0; i < kutu.Items.Count; i++)
+            {
+                if (kutu.Items[i] is Dil d && d.Kod == kod)
+                {
+                    kutu.SelectedIndex = i;
+                    return;
+                }
+            }
+        }
+
+        private async void btnGecmisKaydet_Click(object? sender, EventArgs e)
+        {
+            if (_gecmisServisi.Kayitlar.Count == 0)
+            {
+                MessageBox.Show("Kaydedilecek çeviri geçmişi yok.", "Bilgi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            // using: diyalog işi bitince bellekten temizlenir (Dispose).
+            using var diyalog = new SaveFileDialog
+            {
+                Title = "Çeviri geçmişini kaydet",
+                Filter = "Metin dosyası (*.txt)|*.txt",
+                FileName = $"ceviri-gecmisi-{DateTime.Now:yyyyMMdd-HHmm}.txt"
+            };
+
+            if (diyalog.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            try
+            {
+                await _gecmisServisi.MetinOlarakDisaAktarAsync(diyalog.FileName);
+                DurumYaz("Geçmiş kaydedildi: " + diyalog.FileName);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show("Dosya kaydedilemedi:\n" + ex.Message, "Hata",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async void btnGecmisTemizle_Click(object? sender, EventArgs e)
+        {
+            if (_gecmisServisi.Kayitlar.Count == 0)
+                return;
+
+            var onay = MessageBox.Show("Tüm çeviri geçmişi silinsin mi?", "Onay",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (onay != DialogResult.Yes)
+                return;
+
+            try
+            {
+                await _gecmisServisi.TemizleAsync();
+                DurumYaz("Geçmiş temizlendi.");
+            }
+            catch (IOException ex)
+            {
+                DurumYaz("Geçmiş dosyası silinemedi: " + ex.Message);
+            }
+            GecmisiGoster();
         }
     }
 }

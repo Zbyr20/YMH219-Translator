@@ -1,0 +1,3 @@
+Ekran görüntülerini bu klasöre şu adlarla ekleyin:
+  ana-ekran.png    -> başarılı bir çeviri ve dolu geçmiş listesi
+  hata-mesaji.png  -> internet kapalıyken "Çeviri yapılamadı" mesajı

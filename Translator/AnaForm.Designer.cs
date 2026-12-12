@@ -33,7 +33,12 @@ namespace Translator
             statusStrip = new StatusStrip();
             lblDurum = new ToolStripStatusLabel();
             pbDurum = new ToolStripProgressBar();
+            grpGecmis = new GroupBox();
+            lstGecmis = new ListBox();
+            btnGecmisKaydet = new Button();
+            btnGecmisTemizle = new Button();
             statusStrip.SuspendLayout();
+            grpGecmis.SuspendLayout();
             SuspendLayout();
             // 
             // lblKaynak
@@ -168,14 +173,14 @@ namespace Translator
             statusStrip.Items.AddRange(new ToolStripItem[] { lblDurum, pbDurum });
             statusStrip.Location = new Point(0, 448);
             statusStrip.Name = "statusStrip";
-            statusStrip.Size = new Size(540, 22);
+            statusStrip.Size = new Size(790, 22);
             statusStrip.SizingGrip = false;
             statusStrip.TabIndex = 13;
             // 
             // lblDurum
             // 
             lblDurum.Name = "lblDurum";
-            lblDurum.Size = new Size(423, 17);
+            lblDurum.Size = new Size(673, 17);
             lblDurum.Spring = true;
             lblDurum.Text = "Hazır";
             lblDurum.TextAlign = ContentAlignment.MiddleLeft;
@@ -188,11 +193,55 @@ namespace Translator
             pbDurum.Style = ProgressBarStyle.Marquee;
             pbDurum.Visible = false;
             // 
+            // grpGecmis
+            // 
+            grpGecmis.Controls.Add(lstGecmis);
+            grpGecmis.Controls.Add(btnGecmisKaydet);
+            grpGecmis.Controls.Add(btnGecmisTemizle);
+            grpGecmis.Location = new Point(540, 10);
+            grpGecmis.Name = "grpGecmis";
+            grpGecmis.Size = new Size(238, 428);
+            grpGecmis.TabIndex = 14;
+            grpGecmis.TabStop = false;
+            grpGecmis.Text = "Çeviri Geçmişi";
+            // 
+            // lstGecmis
+            // 
+            lstGecmis.FormattingEnabled = true;
+            lstGecmis.HorizontalScrollbar = true;
+            lstGecmis.IntegralHeight = false;
+            lstGecmis.ItemHeight = 15;
+            lstGecmis.Location = new Point(10, 22);
+            lstGecmis.Name = "lstGecmis";
+            lstGecmis.Size = new Size(218, 330);
+            lstGecmis.TabIndex = 0;
+            lstGecmis.SelectedIndexChanged += lstGecmis_SelectedIndexChanged;
+            // 
+            // btnGecmisKaydet
+            // 
+            btnGecmisKaydet.Location = new Point(10, 358);
+            btnGecmisKaydet.Name = "btnGecmisKaydet";
+            btnGecmisKaydet.Size = new Size(218, 28);
+            btnGecmisKaydet.TabIndex = 1;
+            btnGecmisKaydet.Text = "Geçmişi Dosyaya Kaydet";
+            btnGecmisKaydet.UseVisualStyleBackColor = true;
+            btnGecmisKaydet.Click += btnGecmisKaydet_Click;
+            // 
+            // btnGecmisTemizle
+            // 
+            btnGecmisTemizle.Location = new Point(10, 390);
+            btnGecmisTemizle.Name = "btnGecmisTemizle";
+            btnGecmisTemizle.Size = new Size(218, 28);
+            btnGecmisTemizle.TabIndex = 2;
+            btnGecmisTemizle.Text = "Geçmişi Temizle";
+            btnGecmisTemizle.UseVisualStyleBackColor = true;
+            btnGecmisTemizle.Click += btnGecmisTemizle_Click;
+            // 
             // AnaForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(540, 470);
+            ClientSize = new Size(790, 470);
             Controls.Add(lblKaynak);
             Controls.Add(cmbKaynak);
             Controls.Add(btnDegistir);
@@ -206,13 +255,16 @@ namespace Translator
             Controls.Add(lblSonuc);
             Controls.Add(txtSonuc);
             Controls.Add(btnKopyala);
+            Controls.Add(grpGecmis);
             Controls.Add(statusStrip);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             Name = "AnaForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "YMH219 Çeviri";
+            Load += AnaForm_Load;
             statusStrip.ResumeLayout(false);
+            grpGecmis.ResumeLayout(false);
             statusStrip.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
@@ -236,5 +288,9 @@ namespace Translator
         private StatusStrip statusStrip;
         private ToolStripStatusLabel lblDurum;
         private ToolStripProgressBar pbDurum;
+        private GroupBox grpGecmis;
+        private ListBox lstGecmis;
+        private Button btnGecmisKaydet;
+        private Button btnGecmisTemizle;
     }
 }
